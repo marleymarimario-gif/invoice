@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Nation Invoice Builder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #d8dee8;
+      --panel: #f6f8fb;
+      --paper: #ffffff;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --warning: #9a3412;
+      --shadow: 0 18px 45px rgba(23, 32, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: #edf1f5;
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+    }
+
+    .control-panel,
+    .invoice-page {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .control-panel {
+      border-radius: 8px;
+      padding: 22px;
+      align-self: start;
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: 15px;
+      margin: 24px 0 12px;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    label {
+      display: block;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid #c8d0dc;
+      border-radius: 6px;
+      padding: 10px 11px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 3px solid rgba(15, 118, 110, 0.15);
+      border-color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-dark);
+    }
+
+    .secondary-btn {
+      background: #fff;
+      border-color: #b7c0ce;
+      color: #253044;
+    }
+
+    .secondary-btn:hover {
+      background: #f7f9fc;
+    }
+
+    .invoice-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: start;
+      min-width: 0;
+    }
+
+    .invoice-page {
+      width: min(100%, 210mm);
+      min-height: 297mm;
+      border-radius: 4px;
+      padding: 54px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .invoice-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .invoice-title {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-align: left;
+    }
+
+    .invoice-company {
+      text-align: right;
+    }
+
+    .company-name {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .address-block {
+      white-space: pre-line;
+      color: #394456;
+      font-size: 14px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 7px 12px;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .meta-grid dt {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .meta-grid dd {
+      margin: 0;
+      text-align: left;
+    }
+
+    .billing-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      margin-bottom: 30px;
+    }
+
+    .section-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .bill-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+
+    th {
+      background: #17202a;
+      color: #fff;
+      text-align: left;
+      padding: 12px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 13px 12px;
+      vertical-align: top;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .totals {
+      margin-left: auto;
+      width: min(100%, 360px);
+      font-size: 14px;
+    }
+
+    .total-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .total-row.grand {
+      border-bottom: 0;
+      padding-top: 13px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .payment-notes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 50px;
+      color: #394456;
+      font-size: 14px;
+    }
+
+    .signature {
+      margin-top: auto;
+      width: min(100%, 180px);
+      padding-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .signature-line {
+      border-top: 1px solid #7b8494;
+      padding-top: 8px;
+      margin-top: 150px;
+    }
+
+    .warning {
+      color: var(--warning);
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    body.show-custom #customShowField,
+    body.show-custom #customVenueField {
+      display: block;
+    }
+
+    #customShowField,
+    #customVenueField {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .control-panel {
+        position: static;
+        max-height: none;
+      }
+
+      .invoice-page {
+        padding: 32px;
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 12px;
+      }
+
+      .grid-2,
+      .billing-row,
+      .payment-notes {
+        grid-template-columns: 1fr;
+      }
+
+      .invoice-top {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .invoice-title {
+        font-size: 34px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 98px 1fr;
+        gap: 6px 8px;
+      }
+
+      .meta-grid dd {
+        text-align: left;
+      }
+
+      .invoice-page {
+        padding: 22px;
+      }
+
+      table {
+        font-size: 12px;
+      }
+
+      th,
+      td {
+        padding: 9px 7px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .control-panel {
+        display: none;
+      }
+
+      .app-shell {
+        display: block;
+        padding: 0;
+      }
+
+      .invoice-wrap {
+        display: block;
+      }
+
+      .invoice-page {
+        width: 100%;
+        min-height: auto;
+        border: 0;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <aside class="control-panel" aria-label="Invoice controls">
+      <div class="panel-header">
+        <div>
+          <h1>Invoice Builder</h1>
+          <p class="small-note">For Live Nation cargo van service invoices.</p>
+        </div>
+      </div>
+
+      <section>
+        <h2>Invoice</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="invoiceNo">Invoice No.</label>
+            <input id="invoiceNo" value="">
+          </div>
+          <div class="field">
+            <label for="invoiceDate">Invoice Date</label>
+            <input id="invoiceDate" type="date">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="dueDate">Due Date</label>
+            <input id="dueDate" type="date">
+          </div>
+          <div class="field">
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option value="HKD">HKD</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Your Details</h2>
+        <div class="field">
+          <label for="fromName">Company / Name</label>
+          <input id="fromName" value="Your Company Name">
+        </div>
+        <div class="field">
+          <label for="fromAddress">Address / Contact</label>
+          <textarea id="fromAddress">Hong Kong
+Phone: 
+Email: </textarea>
+        </div>
+      </section>
+
+      <section>
+        <h2>Show</h2>
+        <div class="field">
+          <label for="showSelect">Performance</label>
+          <select id="showSelect"></select>
+          <p class="small-note">Preset list is based on visible Live Nation HK listings checked on 3 Jun 2026.</p>
+        </div>
+        <div class="field" id="customShowField">
+          <label for="customShow">Custom Performance Name</label>
+          <input id="customShow" placeholder="Enter show name">
+        </div>
+        <div class="field" id="customVenueField">
+          <label for="customVenue">Custom Date / Venue</label>
+          <input id="customVenue" placeholder="e.g. 2026.09.04-06 | AsiaWorld-Arena">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="periodStart">Service Period Start</label>
+            <input id="periodStart" type="date">
+          </div>
+          <div class="field">
+            <label for="periodEnd">Service Period End</label>
+            <input id="periodEnd" type="date">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="serviceDays">Service Days</label>
+            <input id="serviceDays" type="number" min="0" step="0.5" value="1">
+          </div>
+          <div class="field">
+            <label for="dailyRate">Daily Rate</label>
+            <input id="dailyRate" type="number" min="0" step="1" value="1200">
+          </div>
+        </div>
+        <div class="field">
+          <label for="serviceNote">Service Note</label>
+          <input id="serviceNote" value="Full-day cargo van usage service">
+        </div>
+      </section>
+
+      <section>
+        <h2>Payment</h2>
+        <div class="field">
+          <label for="paymentDetails">Payment Details</label>
+          <textarea id="paymentDetails">Payment Method: Bank Transfer / FPS
+Account Name:
+Bank:
+Account No.:</textarea>
+        </div>
+        <div class="field">
+          <label for="invoiceNotes">Notes</label>
+          <textarea id="invoiceNotes">Thank you for your business.
+This invoice covers cargo van usage service for the selected event.</textarea>
+        </div>
+      </section>
+
+      <div class="button-row">
+        <button class="primary-btn" id="printBtn" type="button">Print / Save PDF</button>
+        <button class="secondary-btn" id="resetBtn" type="button">Reset Demo</button>
+      </div>
+      <p class="warning" id="saveWarning">Local saving is not available in this browser mode.</p>
+    </aside>
+
+    <section class="invoice-wrap" aria-label="Invoice preview">
+      <article class="invoice-page" id="invoicePreview">
+        <header class="invoice-top">
+          <div>
+            <p class="invoice-title">INVOICE</p>
+            <dl class="meta-grid">
+              <dt>Invoice No.</dt>
+              <dd data-out="invoiceNo"></dd>
+              <dt>Invoice Date</dt>
+              <dd data-out="invoiceDate"></dd>
+              <dt>Due Date</dt>
+              <dd data-out="dueDate"></dd>
+            </dl>
+          </div>
+          <div class="invoice-company">
+            <p class="company-name" data-out="fromName"></p>
+            <p class="address-block" data-out="fromAddress"></p>
+          </div>
+        </header>
+
+        <section class="billing-row">
+          <div>
+            <p class="section-label">Bill To</p>
+            <p class="bill-name">Live Nation (HK) Limited</p>
+            <p class="address-block">Hong Kong
+https://www.livenation.hk</p>
+          </div>
+          <div>
+            <p class="section-label">Event</p>
+            <p class="bill-name" data-out="showName"></p>
+            <p class="address-block" data-out="showVenue"></p>
+          </div>
+        </section>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th class="num">Days</th>
+              <th class="num">Daily Rate</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="lineItems"></tbody>
+        </table>
+
+        <section class="totals" aria-label="Invoice totals">
+          <div class="total-row">
+            <span>Subtotal</span>
+            <strong data-out="subtotal"></strong>
+          </div>
+          <div class="total-row grand">
+            <span>Total Due</span>
+            <span data-out="total"></span>
+          </div>
+        </section>
+
+        <section class="payment-notes">
+          <div>
+            <p class="section-label">Payment Details</p>
+            <p class="address-block" data-out="paymentDetails"></p>
+          </div>
+          <div>
+            <p class="section-label">Notes</p>
+            <p class="address-block" data-out="invoiceNotes"></p>
+          </div>
+        </section>
+
+        <div class="signature">
+          <div class="signature-line">Authorized Signature</div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const shows = [
+      {
+        name: "Daniel Caesar - Son of Spergy Tour",
+        detail: "2026.06.02 | AsiaWorld-Expo, Hall 10"
+      },
+      {
+        name: "EXO PLANET #6 - EXhOrizon in HONG KONG",
+        detail: "2026.06.13-14 | AsiaWorld-Arena"
+      },
+      {
+        name: "LOVE TO LOVE: LISA ONO Live in Hong Kong A Night of Bossa Nova Concert",
+        detail: "2026.06.17-18 | TIDES"
+      },
+      {
+        name: "ITZY 3RD WORLD TOUR <TUNNEL VISION> in HONG KONG",
+        detail: "2026.06.20 | AsiaWorld-Arena"
+      },
+      {
+        name: "Centimillimental WORLD TOUR 2025-2026 \"Cafune\" in Hong Kong",
+        detail: "2026.07.09 | TIDES"
+      },
+      {
+        name: "The Click Five For Lovers Tour",
+        detail: "2026.08.21 | TIDES"
+      },
+      {
+        name: "Novelbright ASIA TOUR 2026 PYRAMID IN HONG KONG",
+        detail: "2026.08.25 | Hong Kong"
+      },
+      {
+        name: "IVE WORLD TOUR <SHOW WHAT I AM> IN HONG KONG",
+        detail: "2026.09.04-06 | AsiaWorld-Arena"
+      },
+      {
+        name: "The Weeknd: After Hours Til Dawn Tour",
+        detail: "2026.10.30-31 | Kai Tak Stadium"
+      },
+      {
+        name: "wave to earth - the pieces tour",
+        detail: "2026.11.18 | AsiaWorld-Expo, Hall 10"
+      },
+      {
+        name: "BTS WORLD TOUR 'ARIRANG' IN HONG KONG",
+        detail: "2027.03.04, 06 & 07 | Kai Tak Stadium"
+      },
+      {
+        name: "Custom show",
+        detail: ""
+      }
+    ];
+
+    const ids = [
+      "invoiceNo",
+      "invoiceDate",
+      "dueDate",
+      "currency",
+      "fromName",
+      "fromAddress",
+      "showSelect",
+      "customShow",
+      "customVenue",
+      "periodStart",
+      "periodEnd",
+      "serviceDays",
+      "dailyRate",
+      "serviceNote",
+      "paymentDetails",
+      "invoiceNotes"
+    ];
+
+    const formatter = (currency) => new Intl.NumberFormat("en-HK", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2
+    });
+
+    function todayISO() {
+      const date = new Date();
+      return localISO(date);
+    }
+
+    function addDaysISO(isoDate, days) {
+      const date = new Date(`${isoDate}T00:00:00`);
+      date.setDate(date.getDate() + days);
+      return localISO(date);
+    }
+
+    function localISO(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatDate(isoDate) {
+      if (!isoDate) return "";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function invoiceNoFromPeriodEnd() {
+      const end = textValue("periodEnd");
+      if (!end) return "";
+      return `${end.replaceAll("-", "")}-1`;
+    }
+
+    function numberValue(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function textValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function setOutputs(key, value) {
+      document.querySelectorAll(`[data-out="${key}"]`).forEach((node) => {
+        node.textContent = value;
+      });
+    }
+
+    function selectedShow() {
+      const index = Number(document.getElementById("showSelect").value);
+      const base = shows[index] || shows[0];
+      const isCustom = base.name === "Custom show";
+      document.body.classList.toggle("show-custom", isCustom);
+      return {
+        name: isCustom ? textValue("customShow") || "Custom show" : base.name,
+        detail: isCustom ? textValue("customVenue") || "Date / Venue to be confirmed" : base.detail
+      };
+    }
+
+    function servicePeriodText() {
+      const start = textValue("periodStart");
+      const end = textValue("periodEnd");
+      if (start && end) {
+        return start === end ? formatDate(start) : `${formatDate(start)} - ${formatDate(end)}`;
+      }
+      if (start) return `From ${formatDate(start)}`;
+      if (end) return `Until ${formatDate(end)}`;
+      return "Service period to be confirmed";
+    }
+
+    function lineDescription() {
+      const service = textValue("serviceNote") || "Full-day cargo van usage service";
+      return `${service} (${servicePeriodText()})`;
+    }
+
+    function renderLines(currency) {
+      const serviceDays = numberValue("serviceDays");
+      const dailyRate = numberValue("dailyRate");
+      const lines = [{
+        description: lineDescription(),
+        days: serviceDays,
+        rate: dailyRate,
+        amount: serviceDays * dailyRate
+      }];
+
+      const money = formatter(currency);
+      document.getElementById("lineItems").innerHTML = lines.map((line) => `
+        <tr>
+          <td>${escapeHTML(line.description)}</td>
+          <td class="num">${line.days}</td>
+          <td class="num">${money.format(line.rate)}</td>
+          <td class="num">${money.format(line.amount)}</td>
+        </tr>
+      `).join("");
+
+      return lines.reduce((sum, line) => sum + line.amount, 0);
+    }
+
+    function escapeHTML(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function saveState() {
+      const state = {};
+      ids.forEach((id) => {
+        state[id] = document.getElementById(id).value;
+      });
+      try {
+        localStorage.setItem("liveNationInvoiceBuilder", JSON.stringify(state));
+      } catch (error) {
+        document.getElementById("saveWarning").style.display = "block";
+      }
+    }
+
+    function loadState() {
+      let state = null;
+      try {
+        state = JSON.parse(localStorage.getItem("liveNationInvoiceBuilder"));
+      } catch (error) {
+        state = null;
+      }
+
+      if (state) {
+        ids.forEach((id) => {
+          if (Object.prototype.hasOwnProperty.call(state, id)) {
+            document.getElementById(id).value = state[id];
+          }
+        });
+      }
+    }
+
+    function render() {
+      const currency = textValue("currency") || "HKD";
+      const show = selectedShow();
+      const subtotal = renderLines(currency);
+      const money = formatter(currency);
+
+      setOutputs("fromName", textValue("fromName") || "Your Company Name");
+      setOutputs("fromAddress", textValue("fromAddress"));
+      setOutputs("invoiceNo", textValue("invoiceNo"));
+      setOutputs("invoiceDate", formatDate(textValue("invoiceDate")));
+      setOutputs("dueDate", formatDate(textValue("dueDate")));
+      setOutputs("showName", show.name);
+      setOutputs("showVenue", show.detail);
+      setOutputs("subtotal", money.format(subtotal));
+      setOutputs("total", money.format(subtotal));
+      setOutputs("paymentDetails", textValue("paymentDetails"));
+      setOutputs("invoiceNotes", textValue("invoiceNotes"));
+      saveState();
+    }
+
+    function resetDemo() {
+      try {
+        localStorage.removeItem("liveNationInvoiceBuilder");
+      } catch (error) {
+        document.getElementById("saveWarning").style.display = "block";
+      }
+      location.reload();
+    }
+
+    function init() {
+      const select = document.getElementById("showSelect");
+      shows.forEach((show, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = show.name;
+        select.append(option);
+      });
+
+      const now = todayISO();
+      document.getElementById("invoiceDate").value = now;
+      document.getElementById("dueDate").value = addDaysISO(now, 14);
+      document.getElementById("periodStart").value = now;
+      document.getElementById("periodEnd").value = now;
+      document.getElementById("invoiceNo").value = invoiceNoFromPeriodEnd();
+      loadState();
+      document.getElementById("invoiceNo").value = invoiceNoFromPeriodEnd();
+      ids.forEach((id) => {
+        document.getElementById(id).addEventListener("input", render);
+        document.getElementById(id).addEventListener("change", render);
+      });
+      document.getElementById("periodEnd").addEventListener("change", () => {
+        document.getElementById("invoiceNo").value = invoiceNoFromPeriodEnd();
+        render();
+      });
+      document.getElementById("printBtn").addEventListener("click", () => window.print());
+      document.getElementById("resetBtn").addEventListener("click", resetDemo);
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
